@@ -1,0 +1,38 @@
+project:
+  name: "RGB-Based 3D Reconstruction and Mesh Generation for Indoor Environments"
+  stage: "Pilot"
+
+dataset:
+  name: "ScanNet++"
+  modality: "DSLR"
+
+experiment:
+  image_percentages:
+    - 100
+    - 50
+    - 25
+
+  seeds:
+    - 42
+    - 123
+    - 2024
+
+methods:
+  - COLMAP
+  - VGGT
+  - Fusion
+
+meshing:
+  primary: "Screened Poisson"
+  secondary: "POCO"
+
+evaluation:
+  metrics:
+    - Accuracy
+    - Completeness
+    - Precision
+    - Recall
+    - F1
+    - Chamfer Distance
+    - Runtime
+    - Memory

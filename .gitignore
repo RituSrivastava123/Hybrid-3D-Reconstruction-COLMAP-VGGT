@@ -1,0 +1,40 @@
+# Python generated files
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+.env
+.env.*
+
+# Datasets and generated outputs
+/data/
+/outputs/
+/scannetpp/
+/backups/
+
+# Model weights and large binary files
+*.pth
+*.pt
+*.ckpt
+*.npy
+*.npz
+*.ply
+*.zip
+
+# IDE and operating system
+.vscode/
+.ipynb_checkpoints/
+Thumbs.db
+.DS_Store
+
+# Documents and personal files
+*.pdf
+*.docx
+*.pptx
+
+# Logs
+*.log
