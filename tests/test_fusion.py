@@ -20,6 +20,7 @@ import tempfile
 import unittest
 
 import numpy as np
+import pytest
 
 from src.alignment.sim3 import Sim3Transform
 from src.colmap.bin_reader import COLMAPReconstruction, Camera, Image, Point3D
@@ -231,6 +232,7 @@ class TestFusionV1(unittest.TestCase):
         self.assertEqual(fused.num_points, 2)  # 1 from COLMAP, 1 from VGGT gap
 
 
+@pytest.mark.real_data
 class TestFusionIntegration(unittest.TestCase):
     """Integration test connecting COLMAP reconstruction, VGGTResult, and fusion pipeline."""
 

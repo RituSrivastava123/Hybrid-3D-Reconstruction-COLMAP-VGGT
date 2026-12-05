@@ -16,6 +16,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
+import pytest
+
 from src.data.dataset import ImageDataset
 from src.data.sampler import (
     ImageManifest,
@@ -24,13 +26,47 @@ from src.data.sampler import (
 )
 
 
+class TestDatasetAndSamplerSynthetic(unittest.TestCase):
+    """Synthetic-fixture tests for ImageDataset, SubsetSampler, and ImageManifest."""
+
+    def test_synthetic_discovery_sampling_and_roundtrip(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            img_dir = Path(tmpdir) / "scene_01" / "images"
+            img_dir.mkdir(parents=True)
+            for i in range(10):
+                (img_dir / f"frame_{i:03d}.jpg").write_bytes(b"mock")
+
+            dataset = ImageDataset(img_dir)
+            self.assertEqual(dataset.scene_id, "scene_01")
+            self.assertEqual(len(dataset), 10)
+            self.assertEqual(dataset.image_filenames, [f"frame_{i:03d}.jpg" for i in range(10)])
+
+            m50_a = SubsetSampler.sample_subset(dataset, percentage=50.0, seed=42)
+            m50_b = SubsetSampler.sample_subset(dataset, percentage=50.0, seed=42)
+            m25 = SubsetSampler.sample_subset(dataset, percentage=25.0, seed=123)
+            self.assertEqual(m50_a.selected_image_count, 5)
+            self.assertEqual(m50_a.selected_image_filenames, m50_b.selected_image_filenames)
+            self.assertEqual(m25.selected_image_count, 3)
+
+            manifest_path = Path(tmpdir) / "manifest.json"
+            m50_a.to_json(manifest_path)
+            loaded = ImageManifest.from_json(manifest_path)
+            self.assertEqual(loaded.to_dict(), m50_a.to_dict())
+
+            manifests = SubsetSampler.generate_pilot_manifests(dataset, output_dir=Path(tmpdir) / "manifests")
+            self.assertIn("100pct", manifests)
+            self.assertIn("50pct_seed42", manifests)
+            self.assertTrue((Path(tmpdir) / "manifests" / "25pct_seed2024_manifest.json").is_file())
+
+
+@pytest.mark.real_data
 class TestDatasetAndSampler(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.repo_root = Path(__file__).resolve().parent.parent
         cls.prototype_image_dir = cls.repo_root / "data" / "gerrard-hall_small" / "images"
         if not cls.prototype_image_dir.is_dir():
-            raise FileNotFoundError(f"Prototype image directory not found: {cls.prototype_image_dir}")
+            raise unittest.SkipTest(f"Prototype image directory not found: {cls.prototype_image_dir}")
         cls.dataset = ImageDataset(cls.prototype_image_dir)
 
     def test_dataset_discovery_and_ordering(self):

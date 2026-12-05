@@ -1,0 +1,56 @@
+project:
+  name: "RGB-Based 3D Reconstruction and Mesh Generation for Indoor Environments"
+  model_name: "CPU50 Hybrid D08"
+  benchmark_dataset: "Gerrard Hall (Architectural Reconstruction Benchmark)"
+
+paths:
+  image_dir: "data/gerrard-hall/images"
+  colmap_sparse_dir: "data/gerrard-hall/sparse_bin"
+  vggt_export_path: "outputs/vggt_cpu_experiments/test_scenes/gerrard_hall_50_real/vggt_output_real.npz"
+  manifest_path: "outputs/vggt_cpu_experiments/test_scenes/gerrard_hall_50_real/manifest.json"
+  output_dir: "outputs/pipeline_cpu50"
+
+vggt:
+  device: "cpu"
+  dtype: "float32"
+  inference_resolution: 518
+  seed: 42
+  subsample_stride: 4
+
+alignment:
+  inlier_threshold: 0.1
+  max_iterations: 1000
+  random_seed: 42
+  camera_convention: "w2c"
+
+fusion:
+  strategy: "adaptive_gap_fill"
+  voxel_size: 0.04
+  confidence_percentile: 75.0
+  spatial_gap_threshold: 0.08
+  support_confidence_multiplier: 1.25
+
+meshing:
+  outlier_nb_neighbors: 20
+  outlier_std_ratio: 1.5
+  normal_radius: 0.10
+  normal_max_nn: 30
+  normal_orientation_k: 30
+  poisson_depth: 8
+  poisson_scale: 1.1
+  poisson_linear_fit: false
+  poisson_threads: 4
+  density_trim_quantile: 0.01
+  crop_to_bbox: false
+  point_support_threshold: 0.08
+  min_component_triangles: 50
+
+evaluation:
+  sample_count: 100000
+  seed: 42
+  support_threshold: 0.08
+  thresholds:
+    - 0.04
+    - 0.08
+    - 0.10
+    - 0.20

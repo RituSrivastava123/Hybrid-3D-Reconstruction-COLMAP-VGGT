@@ -9,6 +9,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
+import pytest
+
 from src.colmap.colmap_runner import (
     DEFAULT_COLMAP_EXECUTABLE,
     build_feature_extractor_command,
@@ -105,48 +107,49 @@ class TestCOLMAPRunnerUnit(unittest.TestCase):
                 )
 
     def test_missing_manifest_image_raises(self):
-        repo_root = Path(__file__).resolve().parent.parent
-        image_dir = repo_root / "data" / "gerrard-hall_small" / "images"
-
-        manifest = ImageManifest(
-            dataset_id="gerrard-hall_small",
-            image_dir=str(image_dir),
-            percentage=100.0,
-            seed=None,
-            total_available_images=1,
-            selected_image_count=1,
-            selected_image_filenames=["non_existent_image_12345.jpg"],
-        )
         with tempfile.TemporaryDirectory() as tmpdir:
+            fake_bin = Path(tmpdir) / "colmap.exe"
+            fake_bin.write_text("stub", encoding="utf-8")
+
+            manifest = ImageManifest(
+                dataset_id="synthetic",
+                image_dir=tmpdir,
+                percentage=100.0,
+                seed=None,
+                total_available_images=1,
+                selected_image_count=1,
+                selected_image_filenames=["non_existent_image_12345.jpg"],
+            )
             with self.assertRaises(FileNotFoundError):
                 run_colmap_sparse(
                     manifest=manifest,
-                    output_dir=tmpdir,
-                    colmap_executable=DEFAULT_COLMAP_EXECUTABLE,
+                    output_dir=Path(tmpdir) / "out",
+                    colmap_executable=fake_bin,
                 )
 
     def test_empty_manifest_raises(self):
-        repo_root = Path(__file__).resolve().parent.parent
-        image_dir = repo_root / "data" / "gerrard-hall_small" / "images"
-
-        manifest = ImageManifest(
-            dataset_id="gerrard-hall_small",
-            image_dir=str(image_dir),
-            percentage=100.0,
-            seed=None,
-            total_available_images=30,
-            selected_image_count=0,
-            selected_image_filenames=[],
-        )
         with tempfile.TemporaryDirectory() as tmpdir:
+            fake_bin = Path(tmpdir) / "colmap.exe"
+            fake_bin.write_text("stub", encoding="utf-8")
+
+            manifest = ImageManifest(
+                dataset_id="synthetic",
+                image_dir=tmpdir,
+                percentage=100.0,
+                seed=None,
+                total_available_images=30,
+                selected_image_count=0,
+                selected_image_filenames=[],
+            )
             with self.assertRaises(ValueError):
                 run_colmap_sparse(
                     manifest=manifest,
-                    output_dir=tmpdir,
-                    colmap_executable=DEFAULT_COLMAP_EXECUTABLE,
+                    output_dir=Path(tmpdir) / "out",
+                    colmap_executable=fake_bin,
                 )
 
 
+@pytest.mark.real_data
 class TestCOLMAPRunnerIntegration(unittest.TestCase):
     """Integration test: runs actual COLMAP reconstruction on Gerrard Hall prototype.
 

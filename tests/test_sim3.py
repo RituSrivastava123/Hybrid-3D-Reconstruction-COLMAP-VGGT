@@ -22,6 +22,7 @@ from pathlib import Path
 import unittest
 
 import numpy as np
+import pytest
 
 from src.alignment.matcher import AlignmentResult, align_colmap_vggt
 from src.alignment.sim3 import (
@@ -200,6 +201,7 @@ class TestSim3Math(unittest.TestCase):
         np.testing.assert_array_equal(in1, in2)
 
 
+@pytest.mark.real_data
 class TestCOLMAPVGGTAlignmentIntegration(unittest.TestCase):
     """Integration test: validates alignment on Gerrard Hall prototype data.
 

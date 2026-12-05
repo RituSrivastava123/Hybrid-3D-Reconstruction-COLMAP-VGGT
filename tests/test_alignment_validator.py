@@ -27,6 +27,7 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 import unittest
 
 import numpy as np
+import pytest
 
 from src.alignment.matcher import AlignmentResult, align_colmap_vggt
 from src.alignment.sim3 import Sim3Transform
@@ -41,6 +42,7 @@ from src.alignment.validator import (
 )
 from src.colmap.bin_reader import read_colmap_reconstruction
 from src.vggt.base import VGGTResult
+from tests.fixtures import make_synthetic_vggt_matching_colmap, write_synthetic_colmap_sparse_dir
 
 
 def create_rotation_matrix(rx_deg: float, ry_deg: float, rz_deg: float) -> np.ndarray:
@@ -54,6 +56,54 @@ def create_rotation_matrix(rx_deg: float, ry_deg: float, rz_deg: float) -> np.nd
     return Rz @ Ry @ Rx
 
 
+class TestAlignmentValidatorSynthetic(unittest.TestCase):
+    """Synthetic-fixture unit tests for AlignmentValidator (no local dataset required)."""
+
+    def test_synthetic_alignment_metrics_and_criteria_gating(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            _, colmap_recon = write_synthetic_colmap_sparse_dir(
+                Path(tmpdir) / "sparse" / "0",
+                num_images=8,
+                num_points=40,
+            )
+            vggt_res = make_synthetic_vggt_matching_colmap(colmap_recon, scale=1.8, seed=42)
+            align_res, report = validate_colmap_vggt(
+                colmap_recon=colmap_recon,
+                vggt_result=vggt_res,
+                inlier_threshold=0.05,
+                random_seed=42,
+            )
+            self.assertTrue(report.passed)
+            self.assertEqual(report.num_shared_cameras, 8)
+            self.assertEqual(report.num_inliers, 8)
+            self.assertAlmostEqual(report.scale, 1.8, places=4)
+            self.assertLess(report.post_inliers_center.rmse, 1e-4)
+            self.assertLess(report.rotation_inliers.rmse_deg, 1e-3)
+
+            strict_fail = validate_alignment(align_res, criteria=ValidationCriteria(min_scale=5.0))
+            self.assertFalse(strict_fail.passed)
+            self.assertEqual(strict_fail.checks["min_scale"].status, "FAIL")
+
+    def test_degenerate_transform_flagged_standalone(self):
+        bad_tf = Sim3Transform(scale=float("nan"), rotation=np.eye(3), translation=np.array([1, 2, 3]))
+        mock_result = AlignmentResult(
+            transform=bad_tf,
+            matched_image_names=["img1", "img2", "img3"],
+            inlier_image_names=["img1", "img2", "img3"],
+            outlier_image_names=[],
+            pre_alignment_position_errors={"img1": 1.0, "img2": 1.0, "img3": 1.0},
+            post_alignment_position_errors={"img1": 0.0, "img2": 0.0, "img3": 0.0},
+            camera_rotation_errors_deg={"img1": 0.0, "img2": 0.0, "img3": 0.0},
+            inlier_ratio=1.0,
+            convention_used="w2c",
+            diagnostics={},
+        )
+        report = validate_alignment(mock_result)
+        self.assertFalse(report.passed)
+        self.assertEqual(report.checks["transform_finiteness"].status, "FAIL")
+
+
+@pytest.mark.real_data
 class TestAlignmentValidator(unittest.TestCase):
     """Test suite for alignment validation metrics and diagnostic gating."""
 

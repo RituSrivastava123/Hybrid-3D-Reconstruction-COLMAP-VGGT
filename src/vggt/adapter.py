@@ -45,6 +45,7 @@ from src.vggt.base import VGGTResult
 from src.vggt.loader import (
     _safe_numpy_to_torch,
     _safe_torch_to_numpy,
+    _torch_load_cpu,
     load_vggt_output,
     save_vggt_output,
 )
@@ -55,7 +56,7 @@ _KEY_ALIASES: Dict[str, List[str]] = {
     "pred_cameras": ["pred_cameras", "cameras", "extrinsic", "extrinsics", "camera_poses"],
     "world_points": ["world_points", "points", "point_map", "point_maps", "pts3d"],
     "world_points_conf": ["world_points_conf", "confidence", "conf", "points_conf", "pts3d_conf"],
-    "depth_maps": ["depth_maps", "depth", "depths", "pred_depth"],
+    "depth_maps": ["depth_maps", "depth_map", "depth", "depths", "pred_depth"],
     "depth_conf": ["depth_conf", "depth_confidence", "pred_depth_conf"],
     "intrinsics": ["intrinsics", "intrinsic", "pred_intrinsics", "K"],
     "image_filenames": ["image_filenames", "filenames", "images", "image_names", "names"],
@@ -240,8 +241,12 @@ class VGGTExportAdapter:
             world_points = world_points[0]
         if world_points_conf.ndim == 4 and world_points_conf.shape[0] == 1:
             world_points_conf = world_points_conf[0]
-        if depth_maps is not None and depth_maps.ndim == 4 and depth_maps.shape[0] == 1:
+        if depth_maps is not None and depth_maps.ndim == 4 and depth_maps.shape[0] == 1 and (
+            world_points.shape[0] != 1 or depth_maps.shape[-1] != 1
+        ):
             depth_maps = depth_maps[0]
+        if depth_maps is not None and depth_maps.ndim == 4 and depth_maps.shape[-1] == 1:
+            depth_maps = depth_maps[..., 0]
         if depth_conf is not None and depth_conf.ndim == 4 and depth_conf.shape[0] == 1:
             depth_conf = depth_conf[0]
         if intrinsics is not None and intrinsics.ndim == 4 and intrinsics.shape[0] == 1:
@@ -358,7 +363,7 @@ class VGGTExportAdapter:
                 raw_dict = dict(npz)
                 return cls.adapt_dict(raw_dict, manifest=manifest)
         elif ext == ".pt":
-            loaded = torch.load(path, map_location="cpu")
+            loaded = _torch_load_cpu(path)
             if not isinstance(loaded, dict):
                 raise ValueError(f"Expected dict in {path}, got {type(loaded)}")
             return cls.adapt_dict(loaded, manifest=manifest)

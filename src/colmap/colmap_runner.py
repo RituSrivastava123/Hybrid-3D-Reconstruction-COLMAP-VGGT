@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 import json
+import logging
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -25,7 +27,52 @@ from src.colmap.bin_reader import (
 )
 from src.data.sampler import ImageManifest
 
+logger = logging.getLogger(__name__)
+
 DEFAULT_COLMAP_EXECUTABLE: str = r"C:\COLMAP\bin\colmap.exe"
+
+
+def resolve_colmap_executable(
+    colmap_executable: Optional[Union[str, Path]] = None,
+) -> Path:
+    """Resolve the COLMAP executable path across Windows, Linux, and HPC environments.
+
+    Resolution order:
+    1. Explicit ``colmap_executable`` path (or executable name on ``PATH``).
+    2. ``COLMAP_EXECUTABLE`` environment variable.
+    3. ``colmap`` discovered via ``shutil.which``.
+    4. Fallback ``DEFAULT_COLMAP_EXECUTABLE``.
+
+    Raises:
+        FileNotFoundError: If no valid COLMAP executable exists at the resolved location.
+    """
+    if colmap_executable is not None:
+        raw = str(colmap_executable).strip()
+        which_hit = shutil.which(raw) if raw and not Path(raw).is_absolute() and "/" not in raw and "\\" not in raw else None
+        candidate = Path(which_hit).resolve() if which_hit else Path(raw).resolve()
+        if not candidate.is_file():
+            raise FileNotFoundError(f"COLMAP executable not found: {candidate}")
+        return candidate
+
+    env_bin = os.environ.get("COLMAP_EXECUTABLE")
+    if env_bin:
+        candidate = Path(env_bin).resolve()
+        if candidate.is_file():
+            return candidate
+        raise FileNotFoundError(f"COLMAP_EXECUTABLE path does not exist: {candidate}")
+
+    which_colmap = shutil.which("colmap")
+    if which_colmap:
+        return Path(which_colmap).resolve()
+
+    fallback = Path(DEFAULT_COLMAP_EXECUTABLE).resolve()
+    if fallback.is_file():
+        return fallback
+
+    raise FileNotFoundError(
+        "COLMAP executable not found. Provide --colmap-bin, set COLMAP_EXECUTABLE, "
+        "add 'colmap' to PATH, or install COLMAP at C:\\COLMAP\\bin\\colmap.exe."
+    )
 
 
 @dataclass
@@ -202,7 +249,7 @@ def run_colmap_stage(stage_name: str, cmd: List[str]) -> StageExecution:
 def run_colmap_sparse(
     manifest: ImageManifest,
     output_dir: Union[str, Path],
-    colmap_executable: Union[str, Path] = DEFAULT_COLMAP_EXECUTABLE,
+    colmap_executable: Optional[Union[str, Path]] = None,
     camera_model: str = "SIMPLE_RADIAL",
     single_camera: bool = True,
     use_gpu: bool = False,
@@ -244,9 +291,8 @@ def run_colmap_sparse(
         ValueError: If manifest is invalid or contains 0 images.
         RuntimeError: If any COLMAP stage fails or produces no reconstruction.
     """
-    colmap_bin = Path(colmap_executable).resolve()
-    if not colmap_bin.is_file():
-        raise FileNotFoundError(f"COLMAP executable not found: {colmap_bin}")
+    colmap_bin = resolve_colmap_executable(colmap_executable)
+    logger.info("Using COLMAP executable: %s", colmap_bin)
 
     # Validate manifest
     if manifest.selected_image_count < 1 or not manifest.selected_image_filenames:

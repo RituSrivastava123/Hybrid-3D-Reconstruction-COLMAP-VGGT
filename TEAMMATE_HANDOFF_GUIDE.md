@@ -1,8 +1,10 @@
-# Major Project: Teammate Handoff & Progress Guide
+# Major Project: Teammate Handoff & Progress Guide (Historical Phase 7 Archive)
+
+> **Historical Note:** This document is preserved from **Task 7 (prototype 30-image GPU inference handoff)** during mid-project development when 66 unit tests were active. For the completed project documentation, full 7-configuration HPC CPU benchmark results, and current CLI usage, see [README.md](README.md) and [docs/reproducibility.md](docs/reproducibility.md).
 
 **Project Title:** RGB-Based 3D Reconstruction and Mesh Generation for Indoor Environments  
-**Current Phase:** Task 7 — VGGT GPU Inference & Real Sim(3) Camera Alignment  
-**Test Suite Status:** 66 / 66 Unit Tests Passing (`scannetpp` conda environment)  
+**Archived Phase:** Task 7 — VGGT GPU Inference & Real Sim(3) Camera Alignment  
+**Archived Test Suite Status:** 66 / 66 Unit Tests Passing at Phase 7  
 
 ---
 
@@ -117,14 +119,14 @@ The notebook has 6 clearly labeled cells:
 2. `vggt_inference_metadata.json`
 
 ### Where They Go in the Repository:
-Place both files into:
-`C:\Users\Ritu Srivastava\OneDrive\Desktop\Major_Project\outputs\vggt_gerrard_hall_30\`
+Place both files into the repository-relative directory:
+`outputs/vggt_gerrard_hall_30/`
 
 ### What Happens Next Automatically:
-Once the files are in place, the local evaluation script will be executed:
+Once the files are in place, run the local evaluation script from the repository root:
 ```powershell
-$env:PYTHONPATH = "C:\Users\Ritu Srivastava\OneDrive\Desktop\Major_Project"
-& "C:\Users\Ritu Srivastava\.conda\envs\scannetpp\python.exe" scripts/evaluate_real_vggt_alignment.py
+$env:PYTHONPATH = "."
+python scripts/evaluate_real_vggt_alignment.py
 ```
 This script will:
 1. Ingest your VGGT output through `VGGTExportAdapter`.

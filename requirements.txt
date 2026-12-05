@@ -1,0 +1,26 @@
+# Core runtime dependencies (CPU reconstruction, alignment, fusion, Poisson meshing, evaluation)
+numpy>=1.24,<3.0
+scipy>=1.11
+open3d>=0.18
+torch>=1.13
+PyYAML>=6.0
+
+# Experimental analysis, plotting, and research consolidation scripts
+pandas>=2.0
+matplotlib>=3.7
+
+# Lightweight interactive demonstration (optional for headless HPC runs)
+streamlit>=1.30
+plotly>=5.18
+
+# Testing
+pytest>=7.4
+
+# ---------------------------------------------------------------------------
+# External / Optional Dependencies (installed separately per environment):
+# - COLMAP (SfM binary): https://colmap.github.io/install.html
+# - VGGT (Neural 3D model, GPU or HPC CPU):
+#     pip install git+https://github.com/facebookresearch/vggt.git
+# - POCO (Neural implicit surface meshing experiments):
+#     https://github.com/valeoai/POCO
+# ---------------------------------------------------------------------------

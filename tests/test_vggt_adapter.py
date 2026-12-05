@@ -24,6 +24,7 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 import unittest
 
 import numpy as np
+import pytest
 import torch
 
 from src.alignment.matcher import align_colmap_vggt
@@ -51,6 +52,42 @@ def create_rotation_matrix(rx_deg: float, ry_deg: float, rz_deg: float) -> np.nd
     return Rz @ Ry @ Rx
 
 
+class TestVGGTAdapterSynthetic(unittest.TestCase):
+    """Synthetic-fixture unit tests for VGGTExportAdapter (run everywhere without local dataset)."""
+
+    def test_synthetic_adapter_aliases_ordering_and_raw_confidence(self):
+        filenames = ["IMG_0001.JPG", "IMG_0002.JPG", "IMG_0003.JPG"]
+        manifest = ImageManifest(
+            dataset_id="synthetic",
+            image_dir=".",
+            percentage=100.0,
+            seed=None,
+            total_available_images=3,
+            selected_image_count=3,
+            selected_image_filenames=filenames,
+        )
+        raw_conf = np.array([
+            [[-5.0, 1.0], [2.0, 120.0]],
+            [[0.0, 3.0], [4.0, 5.0]],
+            [[-1.5, 6.0], [7.0, 8.0]],
+        ], dtype=np.float64)
+        raw_export = {
+            "extrinsic": np.tile(np.eye(4), (3, 1, 1)),
+            "pts3d": np.ones((3, 2, 2, 3), dtype=np.float64),
+            "conf": raw_conf,
+            "filenames": filenames,
+        }
+        res = VGGTExportAdapter.adapt_dict(raw_export, manifest=manifest)
+        self.assertEqual(res.image_filenames, filenames)
+        np.testing.assert_array_equal(res.world_points_conf, raw_conf)
+
+        # Out-of-order sequence must fail
+        bad_order = dict(raw_export, filenames=["IMG_0002.JPG", "IMG_0001.JPG", "IMG_0003.JPG"])
+        with self.assertRaises(ValueError):
+            VGGTExportAdapter.adapt_dict(bad_order, manifest=manifest)
+
+
+@pytest.mark.real_data
 class TestVGGTAdapter(unittest.TestCase):
     """Test suite for VGGTExportAdapter."""
 

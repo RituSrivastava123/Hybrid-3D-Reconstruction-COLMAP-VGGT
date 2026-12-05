@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+title: "RGB-Based 3D Reconstruction and Mesh Generation for Indoor Environments"
+message: "If you reference this repository or research pipeline, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: Srivastava
+    given-names: Ritu
+repository-code: "https://github.com/RituSrivastava123/Hybrid-3D-Reconstruction-COLMAP-VGGT"
+keywords:
+  - 3D Reconstruction
+  - Structure from Motion
+  - COLMAP
+  - VGGT
+  - Screened Poisson Surface Reconstruction
+  - POCO
+  - Point Cloud Fusion
+version: 1.1.0
+date-released: 2026-12-05

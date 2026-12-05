@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hybrid-3d-reconstruction-colmap-vggt"
+version = "1.1.0"
+description = "Confidence-guided hybrid RGB 3D reconstruction combining COLMAP, VGGT, Screened Poisson, and POCO."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+    { name = "Ritu Srivastava" },
+]
+keywords = [
+    "3d-reconstruction",
+    "colmap",
+    "vggt",
+    "point-cloud-fusion",
+    "poisson-reconstruction",
+    "computer-vision",
+]
+dependencies = [
+    "numpy>=1.24,<3.0",
+    "scipy>=1.11",
+    "open3d>=0.18",
+    "torch>=1.13",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+research = [
+    "pandas>=2.0",
+    "matplotlib>=3.7",
+]
+demo = [
+    "streamlit>=1.30",
+    "plotly>=5.18",
+    "pandas>=2.0",
+]
+dev = [
+    "pytest>=7.4",
+    "pandas>=2.0",
+    "matplotlib>=3.7",
+]
+
+[project.scripts]
+hybrid3d = "src.cli:main"
+
+[project.urls]
+Repository = "https://github.com/RituSrivastava123/Hybrid-3D-Reconstruction-COLMAP-VGGT"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*", "demo*"]

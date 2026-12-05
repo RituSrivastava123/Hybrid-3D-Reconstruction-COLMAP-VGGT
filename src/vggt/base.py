@@ -250,13 +250,21 @@ def run_vggt_inference(
         RuntimeError: If device='cuda' is requested on a system without CUDA.
         ImportError: If official `vggt` package is not installed.
     """
+    _DTYPE_MAP = {
+        "float32": torch.float32,
+        "float16": torch.float16,
+        "bfloat16": torch.bfloat16,
+    }
+    if dtype not in _DTYPE_MAP:
+        raise ValueError(f"Unsupported dtype '{dtype}'. Expected one of {sorted(_DTYPE_MAP)}.")
+
     if device == "cuda" and not torch.cuda.is_available():
         raise RuntimeError(
             "CUDA is not available on this local system. "
             "VGGT feed-forward inference requires an NVIDIA GPU (e.g., Google Colab, "
             "university cluster, or dedicated GPU workstation). "
             "For local testing and downstream development on CPU, use the precomputed loader "
-            "`load_vggt_output` with pre-generated .npz or .pt output files."
+            "`load_vggt_output` with pre-generated .npz or .pt output files, or pass device='cpu'."
         )
 
     try:
@@ -265,16 +273,16 @@ def run_vggt_inference(
     except ImportError as err:
         raise ImportError(
             "The official `vggt` package is not installed. "
-            "In your GPU environment, install it via: "
+            "In your GPU/HPC environment, install it via: "
             "pip install git+https://github.com/facebookresearch/vggt.git"
         ) from err
 
-    # Executed only in GPU environment with official VGGT installed
     torch_device = torch.device(device)
-    model = VGGT.from_pretrained(model_name_or_path).eval().to(torch_device)
+    target_dtype = torch.float32 if torch_device.type == "cpu" and dtype == "float16" else _DTYPE_MAP[dtype]
+    model = VGGT.from_pretrained(model_name_or_path).eval().to(device=torch_device, dtype=target_dtype)
 
     str_paths = [str(p) for p in image_paths]
-    images = load_and_preprocess_images(str_paths).to(torch_device)
+    images = load_and_preprocess_images(str_paths).to(device=torch_device, dtype=target_dtype)
 
     with torch.no_grad():
         predictions = model(images)

@@ -54,6 +54,14 @@ def _safe_torch_to_numpy(t: torch.Tensor) -> np.ndarray:
     return np.frombuffer(buf, dtype=target_dtype).reshape(t_c.shape).copy()
 
 
+def _torch_load_cpu(path: Path) -> Any:
+    """Load a PyTorch serialized archive onto CPU safely across PyTorch 1.x and 2.x."""
+    try:
+        return torch.load(path, map_location="cpu", weights_only=False)
+    except TypeError:
+        return torch.load(path, map_location="cpu")
+
+
 def save_vggt_output(result: VGGTResult, file_path: Union[str, Path]) -> Path:
     """Serialize a VGGTResult to disk in .npz or .pt format.
 
@@ -155,11 +163,15 @@ def load_vggt_output(
             world_points = raw_dict.get("world_points")
             world_points_conf = raw_dict.get("world_points_conf")
             depth_maps = raw_dict.get("depth_maps", None)
+            if depth_maps is None:
+                depth_maps = raw_dict.get("depth_map", None)
+            if depth_maps is None:
+                depth_maps = raw_dict.get("depth", None)
             intrinsics = raw_dict.get("intrinsics", None)
             depth_conf = raw_dict.get("depth_conf", None)
             rgb = raw_dict.get("rgb", None)
     elif ext == ".pt":
-        loaded = torch.load(path, map_location="cpu")
+        loaded = _torch_load_cpu(path)
         if not isinstance(loaded, dict):
             raise ValueError(f"Expected dict in {path}, got {type(loaded)}")
         raw_filenames = loaded.get("image_filenames")
@@ -168,6 +180,10 @@ def load_vggt_output(
         world_points = loaded.get("world_points")
         world_points_conf = loaded.get("world_points_conf")
         depth_maps = loaded.get("depth_maps", None)
+        if depth_maps is None:
+            depth_maps = loaded.get("depth_map", None)
+        if depth_maps is None:
+            depth_maps = loaded.get("depth", None)
         intrinsics = loaded.get("intrinsics", None)
         depth_conf = loaded.get("depth_conf", None)
         rgb = loaded.get("rgb", None)
@@ -205,6 +221,8 @@ def load_vggt_output(
     if not image_filenames:
         raise ValueError(f"Missing or empty 'image_filenames' in {path}")
 
+    num_images = len(image_filenames)
+
     # Squeeze extra leading batch dimension if present (e.g. (1, S, ...))
     if pred_cameras.ndim == 4 and pred_cameras.shape[0] == 1:
         pred_cameras = pred_cameras[0]
@@ -212,17 +230,21 @@ def load_vggt_output(
         world_points = world_points[0]
     if world_points_conf.ndim == 4 and world_points_conf.shape[0] == 1:
         world_points_conf = world_points_conf[0]
-    if depth_maps is not None and depth_maps.ndim == 4 and depth_maps.shape[0] == 1:
+    if depth_maps is not None and depth_maps.ndim == 4 and depth_maps.shape[0] == 1 and num_images > 1:
         depth_maps = depth_maps[0]
-
-    num_images = len(image_filenames)
+    if depth_maps is not None and depth_maps.ndim == 4 and depth_maps.shape[-1] == 1:
+        depth_maps = depth_maps[..., 0]
+    if depth_conf is not None and depth_conf.ndim == 4 and depth_conf.shape[0] == 1:
+        depth_conf = depth_conf[0]
+    if intrinsics is not None and intrinsics.ndim == 4 and intrinsics.shape[0] == 1:
+        intrinsics = intrinsics[0]
 
     # 2. Camera shape validation: (S, 4, 4) or (S, 3, 4)
     if pred_cameras.shape[0] != num_images:
         raise ValueError(
             f"Camera count mismatch: {num_images} image filenames but {pred_cameras.shape[0]} cameras."
         )
-    if pred_cameras.ndim not in (2, 3) or (pred_cameras.ndim == 3 and pred_cameras.shape[1:] not in ((4, 4), (3, 4))):
+    if pred_cameras.ndim != 3 or pred_cameras.shape[1:] not in ((4, 4), (3, 4)):
         raise ValueError(
             f"Invalid pred_cameras shape: {pred_cameras.shape}. Expected (S, 4, 4) or (S, 3, 4)."
         )

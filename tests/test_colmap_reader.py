@@ -15,9 +15,11 @@ Verifies:
 """
 
 from pathlib import Path
+import tempfile
 import unittest
 
 import numpy as np
+import pytest
 
 from src.colmap.bin_reader import (
     COLMAPReconstruction,
@@ -28,8 +30,36 @@ from src.colmap.bin_reader import (
     read_points3D_binary,
     read_colmap_reconstruction,
 )
+from tests.fixtures import write_synthetic_colmap_sparse_dir
 
 
+class TestCOLMAPBinaryReaderSynthetic(unittest.TestCase):
+    """Synthetic binary COLMAP fixture tests (run everywhere without local dataset)."""
+
+    def test_synthetic_binary_roundtrip_and_summary(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            sparse_dir, expected = write_synthetic_colmap_sparse_dir(
+                Path(tmpdir) / "sparse" / "0",
+                num_images=6,
+                num_points=45,
+            )
+            recon = read_colmap_reconstruction(sparse_dir)
+            self.assertEqual(recon.num_cameras, 1)
+            self.assertEqual(recon.num_images, 6)
+            self.assertEqual(recon.num_points3D, 45)
+            self.assertEqual(recon.cameras[1].model_name, "SIMPLE_RADIAL")
+            self.assertEqual(recon.get_xyz().shape, (45, 3))
+            self.assertEqual(recon.get_rgb().shape, (45, 3))
+            centers = recon.get_camera_centers()
+            self.assertEqual(len(centers), 6)
+            for name, c in centers.items():
+                np.testing.assert_allclose(c, expected.get_camera_centers()[name], atol=1e-6)
+            summary = recon.summary()
+            self.assertEqual(summary["num_registered_images"], 6)
+            self.assertEqual(summary["num_points3D"], 45)
+
+
+@pytest.mark.real_data
 class TestCOLMAPBinaryReader(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -37,7 +67,7 @@ class TestCOLMAPBinaryReader(unittest.TestCase):
         repo_root = Path(__file__).resolve().parent.parent
         cls.sparse_dir = repo_root / "data" / "gerrard-hall_small" / "colmap" / "sparse" / "0"
         if not cls.sparse_dir.is_dir():
-            raise FileNotFoundError(f"Sparse test directory not found at {cls.sparse_dir}")
+            raise unittest.SkipTest(f"Prototype sparse directory not found at {cls.sparse_dir}")
 
     def test_read_cameras_binary(self):
         cameras_path = self.sparse_dir / "cameras.bin"
