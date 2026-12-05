@@ -38,3 +38,10 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Temporary review and backup files
+*.bak
+/consolidation_source_review.txt
+/final_documentation_review.txt
+/scratch_upes_logo.png
+/windows_checksums.sha256
