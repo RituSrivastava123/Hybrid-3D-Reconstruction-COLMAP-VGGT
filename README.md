@@ -1,4 +1,101 @@
 
+
+## Research Demonstration
+
+![Tests](https://img.shields.io/badge/Tests-92%20Passed-brightgreen)
+![Python](https://img.shields.io/badge/Python-3.12-blue)
+![HPC](https://img.shields.io/badge/HPC-CPU%20Inference-orange)
+![Research](https://img.shields.io/badge/Research-3D%20Vision-purple)
+
+### Final RGB Reconstruction
+
+**Gerrard Hall | CPU50 Hybrid D08**
+
+<p align="center">
+  <img src="assets/reconstruction/front_view.png" width="85%">
+</p>
+
+<p align="center">
+  <img src="assets/reconstruction/angled_view.png" width="48%">
+  <img src="assets/reconstruction/side_view.png" width="48%">
+</p>
+
+Actual reconstructed RGB mesh containing 67,101 vertices
+and 132,201 triangles.
+
+### Research Highlights
+
+| Metric | Result |
+|---|---:|
+| Automated tests | 92/92 passed |
+| HPC inference configurations | 7 |
+| Largest raw prediction experiment | 26.83 million points |
+| Research tables | 24 |
+| Research figures | 54 |
+| Final reference-consistency F-score | 78.01% |
+| Surface support | 99.90% |
+| Input coverage | 97.86% |
+
+### Reconstruction Pipeline
+
+```mermaid
+flowchart TD
+    A[Input RGB Images] --> B[COLMAP Sparse Reconstruction]
+    A --> C[VGGT Dense Prediction]
+    B --> D[Sim3 Camera Alignment]
+    C --> D
+    D --> E[Confidence-Aware RGB Fusion]
+    E --> F[Poisson and POCO Experiments]
+    E --> G[Statistical Outlier Removal]
+    G --> H[Poisson Surface Reconstruction]
+    H --> I[Point-Supported Refinement]
+    I --> J[Connected Component Cleaning]
+    J --> K[Final RGB Mesh]
+    F --> L[Geometric Evaluation]
+    K --> L
+```
+
+### Final Model Comparison
+
+<p align="center">
+  <img src="assets/figures/final_chamfer.png" width="48%">
+  <img src="assets/figures/final_fscore.png" width="48%">
+</p>
+
+### Computational Performance
+
+<p align="center">
+  <img src="assets/figures/final_runtime.png" width="48%">
+  <img src="assets/figures/final_memory.png" width="48%">
+</p>
+
+### Surface Refinement
+
+<p align="center">
+  <img src="assets/figures/refinement_fscore_comparison.png" width="48%">
+  <img src="assets/figures/refinement_support_comparison.png" width="48%">
+</p>
+
+### Image-Count Scalability
+
+<p align="center">
+  <img src="assets/figures/runtime_scalability.png" width="48%">
+  <img src="assets/figures/observation_coverage.png" width="48%">
+</p>
+
+### Research Interpretation
+
+The CPU50 configuration was selected among the two final
+refined candidates based on reference consistency,
+surface connectivity and computational cost.
+
+COLMAP is used as a reference reconstruction rather than
+independent geometric ground truth. The final mesh is
+not watertight and retains visible reconstruction
+imperfections.
+
+---
+
 # Major Project: RGB-Based 3D Reconstruction and Mesh Generation for Indoor Environments
 
 ## Project Overview
